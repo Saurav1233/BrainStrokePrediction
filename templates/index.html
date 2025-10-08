@@ -1,0 +1,493 @@
+<!-- templates/predict.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Make Prediction - Stroke Prediction</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        
+        .form-section {
+            background: white;
+            border-radius: 15px;
+            padding: 40px;
+            margin-bottom: 30px;
+        }
+        
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 25px;
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        label {
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 8px;
+        }
+        
+        input, select {
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: all 0.3s;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .btn {
+            padding: 15px 40px;
+            font-size: 1.1em;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+            margin: 10px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .back-btn {
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+        }
+        
+        .result-section {
+            background: white;
+            border-radius: 15px;
+            padding: 40px;
+            display: none;
+            margin-top: 30px;
+        }
+        
+        .result-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .risk-indicator {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            margin: 0 auto 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3em;
+            font-weight: bold;
+            color: white;
+        }
+        
+        .risk-high {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+        }
+        
+        .risk-moderate {
+            background: linear-gradient(135deg, #ffa726 0%, #fb8c00 100%);
+        }
+        
+        .risk-low {
+            background: linear-gradient(135deg, #66bb6a 0%, #43a047 100%);
+        }
+        
+        .risk-details {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+        
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .detail-row:last-child {
+            border-bottom: none;
+        }
+        
+        .detail-label {
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .detail-value {
+            color: #333;
+            font-weight: bold;
+        }
+        
+        .risk-factors {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        
+        .risk-factors h3 {
+            color: #856404;
+            margin-bottom: 15px;
+        }
+        
+        .risk-factors ul {
+            list-style: none;
+        }
+        
+        .risk-factors li {
+            padding: 8px 0;
+            color: #856404;
+        }
+        
+        .risk-factors li:before {
+            content: "⚠️ ";
+            margin-right: 10px;
+        }
+        
+        .advice-box {
+            background: #d1ecf1;
+            border-left: 4px solid #0c5460;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        
+        .advice-box h3 {
+            color: #0c5460;
+            margin-bottom: 15px;
+        }
+        
+        .advice-box p {
+            color: #0c5460;
+            line-height: 1.6;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .spinner {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #667eea;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔮 Make Prediction</h1>
+            <p>Enter patient information to assess stroke risk</p>
+        </div>
+        
+        <div class="form-section">
+            <h2 style="color: #667eea; margin-bottom: 25px;">Patient Information</h2>
+            
+            <form id="predictionForm">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="gender">Gender</label>
+                        <select id="gender" name="gender" required>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="age">Age</label>
+                        <input type="number" id="age" name="age" min="1" max="120" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="hypertension">Hypertension</label>
+                        <select id="hypertension" name="hypertension" required>
+                            <option value="0">No</option>
+                            <option value="1">Yes</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="heart_disease">Heart Disease</label>
+                        <select id="heart_disease" name="heart_disease" required>
+                            <option value="0">No</option>
+                            <option value="1">Yes</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="ever_married">Ever Married</label>
+                        <select id="ever_married" name="ever_married" required>
+                            <option value="No">No</option>
+                            <option value="Yes">Yes</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="work_type">Work Type</label>
+                        <select id="work_type" name="work_type" required>
+                            <option value="Private">Private</option>
+                            <option value="Self-employed">Self-employed</option>
+                            <option value="Govt_job">Government Job</option>
+                            <option value="children">Children</option>
+                            <option value="Never_worked">Never Worked</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="residence_type">Residence Type</label>
+                        <select id="residence_type" name="residence_type" required>
+                            <option value="Urban">Urban</option>
+                            <option value="Rural">Rural</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="avg_glucose_level">Average Glucose Level (mg/dL)</label>
+                        <input type="number" id="avg_glucose_level" name="avg_glucose_level" step="0.1" min="0" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="bmi">BMI</label>
+                        <input type="number" id="bmi" name="bmi" step="0.1" min="0" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="smoking_status">Smoking Status</label>
+                        <select id="smoking_status" name="smoking_status" required>
+                            <option value="never smoked">Never Smoked</option>
+                            <option value="formerly smoked">Formerly Smoked</option>
+                            <option value="smokes">Currently Smokes</option>
+                            <option value="Unknown">Unknown</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div style="text-align: center; margin-top: 30px;">
+                    <button type="submit" class="btn btn-primary">Predict Stroke Risk</button>
+                    <a href="/" class="btn back-btn">Back to Home</a>
+                </div>
+            </form>
+        </div>
+        
+        <div class="loading" id="loadingDiv">
+            <div class="spinner"></div>
+            <h2>Analyzing...</h2>
+            <p>Calculating stroke risk probability</p>
+        </div>
+        
+        <div class="result-section" id="resultSection">
+            <div class="result-header">
+                <div class="risk-indicator" id="riskIndicator">
+                    <span id="riskIcon"></span>
+                </div>
+                <h2 id="riskLevel" style="color: #667eea; margin-bottom: 10px;">-</h2>
+                <p id="riskCategory" style="font-size: 1.2em; color: #666;">-</p>
+            </div>
+            
+            <div class="risk-details">
+                <div class="detail-row">
+                    <span class="detail-label">Stroke Probability:</span>
+                    <span class="detail-value" id="strokeProb">-</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">No Stroke Probability:</span>
+                    <span class="detail-value" id="noStrokeProb">-</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Model Used:</span>
+                    <span class="detail-value" id="modelUsed">-</span>
+                </div>
+            </div>
+            
+            <div id="riskFactorsDiv" style="display: none;">
+                <div class="risk-factors">
+                    <h3>⚠️ Identified Risk Factors</h3>
+                    <ul id="riskFactorsList"></ul>
+                </div>
+            </div>
+            
+            <div class="advice-box">
+                <h3>💡 Recommendation</h3>
+                <p id="advice">-</p>
+            </div>
+            
+            <div style="text-align: center; margin-top: 30px;">
+                <button class="btn btn-primary" onclick="resetForm()">New Prediction</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        document.getElementById('predictionForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            // Get form data
+            const formData = new FormData(e.target);
+            const data = {
+                gender: formData.get('gender'),
+                age: parseFloat(formData.get('age')),
+                hypertension: parseInt(formData.get('hypertension')),
+                heart_disease: parseInt(formData.get('heart_disease')),
+                ever_married: formData.get('ever_married'),
+                work_type: formData.get('work_type'),
+                residence_type: formData.get('residence_type'),
+                avg_glucose_level: parseFloat(formData.get('avg_glucose_level')),
+                bmi: parseFloat(formData.get('bmi')),
+                smoking_status: formData.get('smoking_status')
+            };
+            
+            // Show loading
+            document.querySelector('.form-section').style.display = 'none';
+            document.getElementById('loadingDiv').style.display = 'block';
+            
+            try {
+                const response = await fetch('/api/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    // Hide loading
+                    document.getElementById('loadingDiv').style.display = 'none';
+                    
+                    // Show results
+                    document.getElementById('resultSection').style.display = 'block';
+                    
+                    // Update risk indicator
+                    const indicator = document.getElementById('riskIndicator');
+                    const icon = document.getElementById('riskIcon');
+                    
+                    if (result.risk_category === 'HIGH') {
+                        indicator.className = 'risk-indicator risk-high';
+                        icon.textContent = '⚠️';
+                    } else if (result.risk_category === 'MODERATE') {
+                        indicator.className = 'risk-indicator risk-moderate';
+                        icon.textContent = '⚡';
+                    } else {
+                        indicator.className = 'risk-indicator risk-low';
+                        icon.textContent = '✓';
+                    }
+                    
+                    // Update text
+                    document.getElementById('riskLevel').textContent = result.risk_level;
+                    document.getElementById('riskCategory').textContent = `${result.risk_category} Risk`;
+                    document.getElementById('strokeProb').textContent = (result.probability.stroke * 100).toFixed(1) + '%';
+                    document.getElementById('noStrokeProb').textContent = (result.probability.no_stroke * 100).toFixed(1) + '%';
+                    document.getElementById('modelUsed').textContent = result.model_used;
+                    document.getElementById('advice').textContent = result.advice;
+                    
+                    // Show risk factors if any
+                    if (result.risk_factors && result.risk_factors.length > 0) {
+                        document.getElementById('riskFactorsDiv').style.display = 'block';
+                        const riskList = document.getElementById('riskFactorsList');
+                        riskList.innerHTML = '';
+                        result.risk_factors.forEach(factor => {
+                            const li = document.createElement('li');
+                            li.textContent = factor;
+                            riskList.appendChild(li);
+                        });
+                    }
+                    
+                    // Scroll to results
+                    document.getElementById('resultSection').scrollIntoView({ behavior: 'smooth' });
+                } else {
+                    alert('Error: ' + result.error);
+                    resetForm();
+                }
+            } catch (error) {
+                alert('Error making prediction: ' + error.message);
+                resetForm();
+            }
+        });
+        
+        function resetForm() {
+            document.querySelector('.form-section').style.display = 'block';
+            document.getElementById('loadingDiv').style.display = 'none';
+            document.getElementById('resultSection').style.display = 'none';
+            document.getElementById('predictionForm').reset();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        
+        // Check if model is available on page load
+        window.addEventListener('load', async function() {
+            try {
+                const response = await fetch('/api/model-info');
+                const data = await response.json();
+                
+                if (!data.model_available) {
+                    alert('No trained model found. Please train the model first.');
+                    window.location.href = '/train';
+                }
+            } catch (error) {
+                console.error('Error checking model:', error);
+            }
+        });
+    </script>
+</body>
+</html>
