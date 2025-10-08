@@ -78,15 +78,15 @@ def index():
     """Home page"""
     return render_template('index.html')
 
-@app.route('/train', methods=['GET'])
-def train_page():
-    """Training page"""
-    return render_template('train.html')
+# @app.route('/train', methods=['GET'])
+# def train_page():
+#     """Training page"""
+#     return render_template('train.html')
 
-@app.route('/predict', methods=['GET'])
-def predict_page():
-    """Prediction page"""
-    return render_template('predict.html')
+# @app.route('/predict', methods=['GET'])
+# def predict_page():
+#     """Prediction page"""
+#     return render_template('predict.html')
 
 @app.route('/api/train', methods=['POST'])
 def train_model():
